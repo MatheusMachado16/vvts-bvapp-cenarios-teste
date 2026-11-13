@@ -2,73 +2,134 @@
 UC002 - Filtrar grafico de geracao por usina
 
 Objetivo: Verificar que o Gestor com acesso a mais de uma usina precisa
-escolher a usina antes de o grafico de geracao ser exibido.
+selecionar a usina antes de o grafico de geracao ser exibido, e que o Gestor
+com uma unica usina ve o grafico direto.
 
-Requisitos:
-- RF29677 - Visualizacao e Exportacao Grafica de Geracao por Periodo (Epic 23761)
-  - CA03 [29681]
+Requisito:
+- RF29677 - Visualizacao e exportacao grafica de geracao por periodo
+  (Epic 23761 - Obtencao dos Valores Gerados nos Inversores)
+  Trecho: "...total mensal de energia gerada (kWh)... de uma usina em um ano
+  selecionado..."
+  Regra complementar (nos cenarios, decisao D01/D02): a selecao da usina e
+  obrigatoria quando o Gestor tem acesso a mais de uma usina; com uma unica
+  usina, o grafico e exibido direto.
 
-Ator:
+Atores:
 - Gestor com acesso a mais de uma usina
+- Gestor com acesso a uma unica usina
 
 Autor: Matheus Yan Machado Santos
 '''
 
-# ATENCAO: o texto do CA03 diz que "o filtro (periodo) e obrigatorio", mas
-# o criterio trata de filtro por usina. Este cenario usa a leitura provisoria
-# "a selecao da usina e obrigatoria" e fica pendente de [D01].
-
-# PRE-CONDICOES E DADOS (exemplos de teste)
+# [PRE] - PRE-CONDICOES
 # ---------------------------------------------------------------
 
-# - Gestor autenticado com acesso as usinas "Usina A" e "Usina B".
-# - Ambas com energia gerada coletada em 2026.
+# - O ano corrente do sistema e 2026.
+# - Existem tres usinas cadastradas: "Usina A", "Usina B" e "Usina C".
+# - O usuario "gestor.duas", com perfil Gestor, tem acesso a Usina A e a
+#   Usina B (nao tem acesso a Usina C) e esta autenticado.
+# - O usuario "gestor.uma", com perfil Gestor, tem acesso somente a Usina A.
+# - As Usinas A, B e C tem energia gerada coletada em 2026.
 
 
-# [FP] - FLUXO PRINCIPAL
+# [DADOS] - DADOS DE TESTE
 # ---------------------------------------------------------------
 
-# O ator acessa a tela de visualizacao grafica de geracao por periodo.
+# Energia gerada em janeiro de 2026 (kWh), usada para diferenciar os graficos:
 #
-# O sistema exibe o filtro de usina com as usinas as quais o ator tem acesso
-# (Usina A e Usina B).
+#   Usina   | Jan/2026
+#   --------|----------
+#   Usina A | 1.250,40
+#   Usina B |   890,00
+#   Usina C | 2.000,00
 #
-# O ator verifica que o grafico NAO e exibido enquanto nenhuma usina foi
-# selecionada. [RN1] [D01]
-#
-# O ator seleciona "Usina A" no filtro.
-#
-# O sistema exibe o grafico de barras com a geracao mensal da Usina A.
-#
-# O ator seleciona "Usina B" no filtro. [A1]
-#
-# O sistema exibe o grafico com a geracao mensal da Usina B.
-#
-# O ator verifica que os valores das barras mudaram em relacao a Usina A.
+# Usinas que o seletor deve oferecer a "gestor.duas": Usina A e Usina B.
 
 
-# [A1] - ACESSO A UMA UNICA USINA
+# [FP] - FLUXO PRINCIPAL (Gestor com acesso a mais de uma usina)
 # ---------------------------------------------------------------
 
-# O ator e um Gestor com acesso a apenas uma usina e acessa a tela de
-# visualizacao grafica.
+# O ator "gestor.duas" acessa a tela de visualizacao grafica de geracao por
+# periodo.
 #
-# O comportamento do sistema neste caso (exibir o grafico direto ou tambem
-# pedir a selecao) NAO esta descrito no requisito. [D02]
-# O CA03 so impoe o filtro "quando possui acesso a mais de uma usina".
+# O sistema exibe o seletor de usina e o seletor de ano.
+#
+# O ator abre o seletor de usina e verifica que ele oferece Usina A e
+# Usina B, e que a Usina C nao aparece. [RN1]
+#
+# O ator verifica que o grafico NAO e exibido enquanto nenhuma usina estiver
+# selecionada. [RN1]
+#
+# O ator seleciona "Usina A" no seletor de usina.
+#
+# O sistema exibe o grafico de barras da Usina A, no ano corrente (2026).
+#
+# O ator posiciona o cursor sobre a barra de janeiro e verifica que o
+# tooltip mostra "1.250,40 kWh - 01/2026".
+#
+# O ator seleciona "Usina B" no seletor de usina. [A2]
+#
+# O sistema atualiza o grafico para os dados da Usina B.
+#
+# O ator posiciona o cursor sobre a barra de janeiro e verifica que o
+# tooltip mostra "890,00 kWh - 01/2026".
 
 
-# [RN1] - SELECAO OBRIGATORIA COM MAIS DE UMA USINA (CA03)
+# [A1] - GESTOR COM ACESSO A UMA UNICA USINA
+# ---------------------------------------------------------------
+# Desvio: logo no primeiro passo do FP, com outro usuario.
+
+# O ator "gestor.uma" acessa a tela de visualizacao grafica de geracao por
+# periodo.
+#
+# O sistema exibe o grafico da Usina A diretamente, sem exigir a selecao de
+# usina. [RN2] [D02]
+#
+# O ator verifica que o grafico exibido e da Usina A (tooltip de janeiro:
+# "1.250,40 kWh - 01/2026").
+#
+# Retorno: encerra o cenario.
+
+
+# [A2] - TROCAR O ANO COM A USINA JA SELECIONADA
+# ---------------------------------------------------------------
+# Desvio: apos a selecao da Usina B no FP.
+
+# O ator escolhe o ano 2025 no seletor de ano.
+#
+# O sistema atualiza o grafico mantendo a Usina B selecionada.
+#
+# O ator verifica que o seletor de usina continua mostrando "Usina B" e que
+# o grafico passa a exibir os dados de 2025 da Usina B.
+#
+# Retorno: encerra o cenario.
+
+
+# [RN1] - SELECAO OBRIGATORIA COM MAIS DE UMA USINA
 # ---------------------------------------------------------------
 
-# Quando o Gestor possui acesso a mais de uma usina, o filtro e obrigatorio
-# antes de exibir o grafico. (Termo "periodo" no texto original: ver D01.)
+# Quando o Gestor tem acesso a mais de uma usina, a selecao da usina e
+# obrigatoria antes de exibir o grafico. O seletor oferece apenas as usinas
+# as quais o Gestor tem acesso. [D01]
+
+# [RN2] - EXIBICAO DIRETA COM UMA USINA
+# ---------------------------------------------------------------
+
+# Quando o Gestor tem acesso a uma unica usina, o grafico e exibido
+# diretamente para essa usina, sem exigir selecao. [D02]
 
 
 # RESULTADO ESPERADO
 # ---------------------------------------------------------------
 
-# - Sem usina selecionada: grafico nao exibido.
-# - Com usina selecionada: grafico exibe apenas os dados dessa usina.
+# FP:
+# - Sem usina selecionada, nenhum grafico e exibido.
+# - O seletor oferece so Usina A e Usina B.
+# - Ao selecionar uma usina, o grafico mostra os dados dela (tooltips de
+#   janeiro: 1.250,40 kWh para a Usina A e 890,00 kWh para a Usina B).
+# A1:
+# - O grafico da Usina A aparece direto, sem selecao.
+# A2:
+# - A troca de ano preserva a usina selecionada.
 #
-# Duvidas relacionadas: D01, D02 (ver DUVIDAS.md)
+# Duvidas relacionadas: D01, D02 (ver docs/DUVIDAS.md)
