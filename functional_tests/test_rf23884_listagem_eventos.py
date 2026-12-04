@@ -186,23 +186,36 @@ class ListarEventosFunctionalTest(FunctionalTest):
             "15/10/2026 17:30", "10/10/2026 11:15", "08/10/2026 14:30",
         ])
 
+    def test_a3_buscar_sem_filtros_e_conferir_ordem(self):
+    # [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
+    # O ator executa [FP] até a verificação dos campos.
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
 
-# [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
-# ---------------------------------------------------------------
-# O ator executa [FP] até a verificação dos campos.
+    # O ator clica em "Buscar" sem preencher nenhum filtro. O sistema exibe todos
+    # os eventos das usinas do Gestor, do mais recente para o mais antigo: E8, E7,
+    # E6, E5, E4, E3, E2 e E1, distribuídos em páginas se houver paginação. [RN2]
+    # [A6]
+        self._buscar()
+        ocorrencias = self._ocorrencias()
+        self.assertEqual(ocorrencias, [
+            "25/10/2026 10:00", "20/10/2026 09:15", "15/10/2026 17:30",
+            "12/10/2026 16:45", "12/10/2026 08:00", "10/10/2026 11:15",
+            "08/10/2026 14:30", "05/10/2026 09:00",
+        ])
 
-# O ator clica em "Buscar" sem preencher nenhum filtro. O sistema exibe todos
-# os eventos das usinas do Gestor, do mais recente para o mais antigo: E8, E7,
-# E6, E5, E4, E3, E2 e E1, distribuídos em páginas se houver paginação. [RN2]
-# [A6]
-
-# O ator verifica que E5 (12/10/2026 16:45) aparece antes de E4 (12/10/2026
-# 08:00), pois o horário decide a ordem dentro do mesmo dia. [RN3]
-
-# O ator verifica que E2 aparece depois de E3 e antes de E1, apesar de ter sido
-# registrado depois de E8: a ordem usa a data e hora de ocorrência, não a de
-# registro. [RN3]
-
+    # O ator verifica que E5 (12/10/2026 16:45) aparece antes de E4 (12/10/2026
+    # 08:00), pois o horário decide a ordem dentro do mesmo dia. [RN3]
+        self.assertLess(ocorrencias.index("12/10/2026 16:45"),
+                        ocorrencias.index("12/10/2026 08:00"))
+        
+    # O ator verifica que E2 aparece depois de E3 e antes de E1, apesar de ter sido
+    # registrado depois de E8: a ordem usa a data e hora de ocorrência, não a de
+    # registro. [RN3]
+        self.assertLess(ocorrencias.index("10/10/2026 11:15"),
+                        ocorrencias.index("08/10/2026 14:30"))
+        self.assertLess(ocorrencias.index("08/10/2026 14:30"),
+                        ocorrencias.index("05/10/2026 09:00"))
 
 # [A4] - FILTRAR POR PERÍODO
 # ---------------------------------------------------------------
