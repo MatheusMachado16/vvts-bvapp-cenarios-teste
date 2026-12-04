@@ -9,4 +9,5 @@ urlpatterns = [
     path("login/", contas.login, name="login"),
     path("eventos/", eventos.listar, name="eventos"),
     path("geracao/", geracao.tela, name="geracao"),
+    path("dados/", geracao.dados, name="geracao_dados"),
 ]

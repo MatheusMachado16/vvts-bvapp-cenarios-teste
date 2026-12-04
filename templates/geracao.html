@@ -1,13 +1,44 @@
 {% extends "base.html" %}
 {% block conteudo %}
 <style>
-  #grafico { display: flex; align-items: flex-end; gap: .5rem; height: 330px; margin-top: 1rem; }
-  .mes { position: relative; display: flex; flex-direction: column; justify-content: flex-end;
-         align-items: center; height: 100%; flex: 1; }
-  .barra { width: 100%; background: #2a6fb0; }
-  .tooltip { display: none; position: absolute; bottom: 100%; white-space: nowrap;
-             background: #222; color: #fff; padding: .25rem .5rem; font-size: .8rem; z-index: 1; }
-  .mes:hover .tooltip { display: block; }
+  #grafico {
+    display: flex;
+    align-items: flex-end;
+    gap: .5rem;
+    height: 330px;
+    margin-top: 1rem;
+  }
+
+  .mes {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    flex: 1;
+  }
+
+  .barra {
+    width: 100%;
+    background: #2a6fb0;
+  }
+
+  .tooltip {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    white-space: nowrap;
+    background: #222;
+    color: #fff;
+    padding: .25rem .5rem;
+    font-size: .8rem;
+    z-index: 1;
+  }
+
+  .mes:hover .tooltip {
+    display: block;
+  }
 </style>
 <h2>Geração mensal - {{ usina }}</h2>
 <label>Ano
@@ -23,4 +54,46 @@
   </div>
   {% endfor %}
 </div>
+<script>
+  (function () {
+    const seletor = document.getElementById("seletor-ano");
+    const grafico = document.getElementById("grafico");
+    let ultimaRequisicao = 0;
+
+    function desenhar(meses) {
+      grafico.innerHTML = "";
+      meses.forEach(function (m) {
+        const mes = document.createElement("div");
+        mes.className = "mes";
+        mes.id = "mes-" + m.numero;
+
+        const tip = document.createElement("span");
+        tip.className = "tooltip";
+        tip.id = "tooltip-" + m.numero;
+        tip.textContent = m.tooltip;
+
+        const barra = document.createElement("div");
+        barra.className = "barra";
+        barra.id = "barra-" + m.numero;
+        barra.setAttribute("style", m.estilo);
+
+        const rotulo = document.createElement("span");
+        rotulo.textContent = m.numero;
+
+        mes.append(tip, barra, rotulo);
+        grafico.appendChild(mes);
+      });
+    }
+
+    seletor.addEventListener("change", function () {
+      const minha = ++ultimaRequisicao;
+      fetch("{% url 'geracao_dados' %}?ano=" + encodeURIComponent(seletor.value))
+        .then(function (r) { return r.json(); })
+        .then(function (dados) {
+          if (minha !== ultimaRequisicao) return;  // resposta atrasada: ignora
+          desenhar(dados.meses);
+        });
+    });
+  })();
+</script>
 {% endblock %}
