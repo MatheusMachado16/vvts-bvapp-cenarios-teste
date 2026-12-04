@@ -161,17 +161,30 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self.assertEqual(self._ocorrencias(),
                          ["20/10/2026 09:15", "12/10/2026 08:00"])
 
-# [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
-# ---------------------------------------------------------------
-# O ator executa [FP].
+    def test_a2_combinar_dois_filtros_e_alterar(self):
+    # [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
+    # O ator executa [FP].
+        self.test_fp_listar_com_todos_os_filtros()
 
-# O ator troca o Nível de severidade de "Alerta" para "Crítico", mantém os
-# demais filtros e clica em "Buscar". O sistema exibe somente E4: E7 não
-# aparece porque ocorreu em 20/10/2026, fora do período de 01/10 a 18/10.
+    # O ator troca o Nível de severidade de "Alerta" para "Crítico", mantém os
+    # demais filtros e clica em "Buscar". O sistema exibe somente E4: E7 não
+    # aparece porque ocorreu em 20/10/2026, fora do período de 01/10 a 18/10.
+        self._select("filtro_severidade", "Crítico")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(), ["12/10/2026 08:00"])
 
-# O ator limpa todos os filtros, seleciona "Usina A" em Usina e "Alerta" em
-# Nível de severidade e clica em "Buscar". O sistema exibe E6, E3 e E2, nessa
-# ordem, e E5 (Alerta, mas da Usina B) não aparece.
+    # O ator limpa todos os filtros, seleciona "Usina A" em Usina e "Alerta" em
+    # Nível de severidade e clica em "Buscar". O sistema exibe E6, E3 e E2, nessa
+    # ordem, e E5 (Alerta, mas da Usina B) não aparece.
+        self._fill_text("filtro_data_inicio", "")
+        self._fill_text("filtro_data_fim", "")
+        self._select("filtro_inversor", "Todos")
+        self._select("filtro_usina", "Usina A")
+        self._select("filtro_severidade", "Alerta")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(), [
+            "15/10/2026 17:30", "10/10/2026 11:15", "08/10/2026 14:30",
+        ])
 
 
 # [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
