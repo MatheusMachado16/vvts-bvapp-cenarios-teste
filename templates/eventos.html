@@ -35,4 +35,7 @@
     {% endfor %}
   </tbody>
 </table>
+{% if not eventos %}
+<p id="mensagem-sem-resultado">Nenhum evento encontrado para os filtros aplicados.</p>
+{% endif %}
 {% endblock %}
