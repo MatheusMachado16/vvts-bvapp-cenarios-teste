@@ -22,3 +22,8 @@ Pontos que os requisitos deixavam em aberto e a decisao adotada nos cenarios. As
 | D16 | UC001 | Mes com coleta de 0 kWh e "sem dados"? Entra na media? | Sem decisao |
 | D17 | UC002 | Qual o tamanho da pagina? | Sem decisao |
 | D18 | UC002 | O dia da data de fim entra por inteiro? | Sim, ate 23:59:59 |
+
+D19 - UC002, A4: o cenario diz que, com periodo invertido, a listagem mantem os
+eventos de antes do clique (E8 a E1), mas o passo anterior deixa apenas E6.
+Decisao: o teste reabre a listagem antes desse passo; com periodo invertido o
+sistema exibe a mensagem e ignora as datas.
