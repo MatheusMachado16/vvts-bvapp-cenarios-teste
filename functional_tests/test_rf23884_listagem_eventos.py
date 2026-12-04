@@ -276,25 +276,39 @@ class ListarEventosFunctionalTest(FunctionalTest):
                          ["25/10/2026 10:00", "20/10/2026 09:15"])
         self.assertFalse(self.driver.find_elements(*LOCATORS["erro_periodo"]))
 
+    def test_a5_busca_sem_resultado(self):
+    # [A5] - BUSCA SEM RESULTADO
+    # O ator executa [FP] até a verificação dos campos.
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
+        mensagem = "Nenhum evento encontrado para os filtros aplicados."
 
-# [A5] - BUSCA SEM RESULTADO
-# ---------------------------------------------------------------
-# O ator executa [FP] até a verificação dos campos.
+    # O ator informa "01/01/2020" em Data de início e "31/01/2020" em Data de fim e
+    # clica em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para
+    # os filtros aplicados.", nenhuma linha de evento, e os campos de filtro
+    # continuam preenchidos. [RN5]
+        self._periodo("01/01/2020", "31/01/2020")
+        self.assertEqual(self._find("sem_resultado").text, mensagem)
+        self.assertEqual(self._linhas(), [])
+        self.assertEqual(self._find("filtro_data_inicio").get_attribute("value"), "01/01/2020")
+        self.assertEqual(self._find("filtro_data_fim").get_attribute("value"), "31/01/2020")
 
-# O ator informa "01/01/2020" em Data de início e "31/01/2020" em Data de fim e
-# clica em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para
-# os filtros aplicados.", nenhuma linha de evento, e os campos de filtro
-# continuam preenchidos. [RN5]
+    # O ator altera o período para 01/10/2026 a 31/10/2026 e clica em "Buscar". O
+    # sistema exibe E8, E7, E6, E5, E4, E3, E2 e E1, e a mensagem deixa de
+    # aparecer.
+        self._periodo("01/10/2026", "31/10/2026")
+        self.assertEqual(len(self._linhas()), 8)
+        self.assertFalse(self.driver.find_elements(*LOCATORS["sem_resultado"]))
 
-# O ator altera o período para 01/10/2026 a 31/10/2026 e clica em "Buscar". O
-# sistema exibe E8, E7, E6, E5, E4, E3, E2 e E1, e a mensagem deixa de
-# aparecer.
-
-# O ator seleciona "Usina B" em Usina e "Crítico" em Nível de severidade e clica
-# em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para os
-# filtros aplicados.": existem eventos da Usina B (E5 e E8) e Críticos (E4 e
-# E7), mas nenhum que atenda aos dois filtros.
-
+    # O ator seleciona "Usina B" em Usina e "Crítico" em Nível de severidade e clica
+    # em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para os
+    # filtros aplicados.": existem eventos da Usina B (E5 e E8) e Críticos (E4 e
+    # E7), mas nenhum que atenda aos dois filtros.
+        self._select("filtro_usina", "Usina B")
+        self._select("filtro_severidade", "Crítico")
+        self._buscar()
+        self.assertEqual(self._find("sem_resultado").text, mensagem)
+        self.assertEqual(self._linhas(), [])
 
 # [A6] - NAVEGAR ENTRE PÁGINAS
 # ---------------------------------------------------------------
