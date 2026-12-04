@@ -1,1 +1,8 @@
-[{"usuario": "gestor.teste", "senha": "ifpb2026", "perfil": "Gestor", "usinas": ["Usina A", "Usina B"]}]
+[
+ {"usuario": "gestor.teste", "senha": "ifpb2026", "perfil": "Gestor", "usinas": ["Usina A", "Usina B"]},
+ {"usuario": "tecnico.teste", "senha": "ifpb2026", "perfil": "Técnico de Manutenção", "usinas": ["Usina A"]},
+ {"usuario": "operador.teste", "senha": "ifpb2026", "perfil": "Operador de Usina", "usinas": ["Usina B"]},
+ {"usuario": "tesoureiro.teste", "senha": "ifpb2026", "perfil": "Tesoureiro", "usinas": []},
+ {"usuario": "administrador.teste", "senha": "ifpb2026", "perfil": "Administrador", "usinas": []},
+ {"usuario": "cooperado.teste", "senha": "ifpb2026", "perfil": "Cooperado", "usinas": []}
+]

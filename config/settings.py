@@ -17,7 +17,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [BASE_DIR / "templates"],
-    "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    "OPTIONS": {"context_processors": ["django.template.context_processors.request", "contas.acesso.menu"]},
 }]
 
 # Sem banco de dados: dados em JSON e sessao em cookie assinado.

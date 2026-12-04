@@ -15,7 +15,7 @@
   <h1>BVapp</h1>
   {% if request.session.usuario %}
     <p id="usuario-logado">{{ request.session.usuario }}</p>
-    <nav><a id="menu-eventos" href="{% url 'eventos' %}">Eventos</a></nav>
+    {% if pode_ver_eventos %}<nav><a id="menu-eventos" href="{% url 'eventos' %}">Eventos</a></nav>{% endif %}
   {% endif %}
   {% block conteudo %}{% endblock %}
 </body>
