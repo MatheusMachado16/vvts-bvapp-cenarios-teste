@@ -1,5 +1,8 @@
 from datetime import datetime
 
+SEVERIDADES = ["Informação", "Alerta", "Crítico"]
+CAMPOS_EXATOS = ("severidade", "inversor", "usina")
+
 
 def _data(texto):
     try:
@@ -8,18 +11,18 @@ def _data(texto):
         return None
 
 
-def filtrar(eventos, filtros):
+def _atende(evento, filtros):
     inicio = _data(filtros.get("data_inicio", ""))
     fim = _data(filtros.get("data_fim", ""))
-    resultado = []
-    for evento in eventos:
-        quando = datetime.fromisoformat(evento["ocorrencia"])
-        if inicio and quando.date() < inicio:
-            continue
-        if fim and quando.date() > fim:
-            continue
-        if any(filtros.get(c) and evento[c] != filtros[c]
-               for c in ("severidade", "inversor", "usina")):
-            continue
-        resultado.append({**evento, "quando": quando})
-    return sorted(resultado, key=lambda e: e["quando"], reverse=True)
+    dia = evento["quando"].date()
+    if inicio and dia < inicio:
+        return False
+    if fim and dia > fim:
+        return False
+    return all(not filtros.get(c) or evento[c] == filtros[c] for c in CAMPOS_EXATOS)
+
+
+def filtrar(eventos, filtros):
+    datados = [{**e, "quando": datetime.fromisoformat(e["ocorrencia"])} for e in eventos]
+    selecionados = [e for e in datados if _atende(e, filtros)]
+    return sorted(selecionados, key=lambda e: e["quando"], reverse=True)
