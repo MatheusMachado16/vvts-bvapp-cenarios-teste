@@ -11,9 +11,17 @@ def _data(texto):
         return None
 
 
+def periodo_invalido(filtros):
+    inicio = _data(filtros.get("data_inicio", ""))
+    fim = _data(filtros.get("data_fim", ""))
+    return bool(inicio and fim and inicio > fim)
+
+
 def _atende(evento, filtros):
     inicio = _data(filtros.get("data_inicio", ""))
     fim = _data(filtros.get("data_fim", ""))
+    if periodo_invalido(filtros):
+        inicio = fim = None
     dia = evento["quando"].date()
     if inicio and dia < inicio:
         return False

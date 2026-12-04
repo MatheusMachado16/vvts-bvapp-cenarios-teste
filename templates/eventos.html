@@ -23,6 +23,9 @@
     </select></label>
   <button id="botao-buscar">Buscar</button>
 </form>
+{% if erro_periodo %}
+<p id="mensagem-erro-periodo" role="alert">A data de início não pode ser posterior à data de fim.</p>
+{% endif %}
 <table id="lista-eventos">
   <thead><tr><th>Inversor</th><th>Usina</th><th>Ocorrência</th><th>Tipo</th><th>Descrição</th><th>Severidade</th></tr></thead>
   <tbody>
