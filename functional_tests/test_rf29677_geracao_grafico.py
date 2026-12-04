@@ -11,28 +11,107 @@ Ator:
 - Gestor
 '''
 
-# [FP] - FLUXO PRINCIPAL
-# ---------------------------------------------------------------
+from faker import Faker
+from selenium.webdriver import ActionChains
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select
 
-# O ator "gestor.teste", com perfil Gestor e acesso somente à "Usina A",
-# acessa a tela de visualização gráfica de geração por período. O ano corrente
-# do sistema é 2026 e a Usina A tem energia gerada coletada em todos os meses
-# de 2025 e 2026. [A2] [A6]
+from functional_tests.base import SENHA_TESTE, FunctionalTest
 
-# O ator verifica que existem o seletor de ano e o gráfico de barras da
-# Usina A, exibido sem precisar selecionar a usina. [RN2]
+ROUTES = {
+    "geracao": "/geracao/",
+}
 
-# O ator verifica que o ano selecionado é 2026 e que o seletor oferece apenas
-# 2025 e 2026, do primeiro ano com dados (janeiro de 2025) até o ano corrente.
-# [RN3]
+LOCATORS = {
+    "seletor_ano": (By.ID, "seletor-ano"),
+    "grafico": (By.ID, "grafico"),
+    "barras": (By.CSS_SELECTOR, "#grafico .barra"),
+}
 
-# O ator verifica que o gráfico tem 12 barras, de janeiro a dezembro, e que a
-# barra de março é a mais baixa.
+# MASSA DE GERAÇÃO (kWh por mês; os meses não citados nos cenários são
+# preenchidos com Faker("pt_BR") e semente fixa)
+# Usina A 2026: jan 1.250,40 | mar 640,25 | dez 1.175,90 (março é o menor)
+# Usina A 2025: jan 1.100,00 | mar 980,30
 
-# O ator posiciona o cursor sobre a barra de janeiro e verifica o tooltip
-# "1.250,40 kWh - 01/2026". Repete para março, "640,25 kWh - 03/2026", e para
-# dezembro, "1.175,90 kWh - 12/2026". [RN1]
+def _registros(usina, ano, fixos, fake):
+    return [
+        {"usina": usina, "mes": f"{ano}-{mes:02d}",
+         "kwh": fixos.get(mes, fake.random_int(80000, 140000) / 100)}
+        for mes in range(1, 13)
+    ]
 
+class GeracaoGraficoFunctionalTest(FunctionalTest):
+    """Testes funcionais do caso de uso UC001 - Gráfico de geração por período."""
+
+    def _url(self, rota):
+        return self.live_server_url + ROUTES[rota]
+
+    def _find(self, chave):
+        return self.wait.until(EC.presence_of_element_located(LOCATORS[chave]))
+
+    def _massa_gestor_usina_a(self):
+        fake = Faker("pt_BR")
+        fake.seed_instance(2026)
+        geracao = (
+            _registros("Usina A", 2025, {1: 1100.00, 3: 980.30}, fake)
+            + _registros("Usina A", 2026, {1: 1250.40, 3: 640.25, 12: 1175.90}, fake)
+        )
+        self.usar_massa(
+            usuarios=[{"usuario": "gestor.teste", "senha": SENHA_TESTE,
+                       "perfil": "Gestor", "usinas": ["Usina A"]}],
+            usinas=[{"nome": "Usina A", "inversores": []}],
+            geracao=geracao,
+            ano_corrente=2026,
+        )
+
+    def _mes(self, numero):
+        return self.wait.until(EC.presence_of_element_located((By.ID, f"mes-{numero:02d}")))
+
+    def _barra(self, numero):
+        return self.wait.until(EC.presence_of_element_located((By.ID, f"barra-{numero:02d}")))
+
+    def _tooltip(self, numero):
+        """Posiciona o cursor sobre o mês e devolve o texto do tooltip."""
+        ActionChains(self.driver).move_to_element(self._mes(numero)).perform()
+        tooltip = self.wait.until(
+            EC.visibility_of_element_located((By.ID, f"tooltip-{numero:02d}")))
+        return tooltip.text
+    
+    def test_fp_visualizar_grafico_da_usina_unica(self):
+    # [FP] - FLUXO PRINCIPAL
+    # O ator "gestor.teste", com perfil Gestor e acesso somente à "Usina A",
+    # acessa a tela de visualização gráfica de geração por período. O ano corrente
+    # do sistema é 2026 e a Usina A tem energia gerada coletada em todos os meses
+    # de 2025 e 2026. [A2] [A6]
+        self._massa_gestor_usina_a()
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("geracao"))
+
+    # O ator verifica que existem o seletor de ano e o gráfico de barras da
+    # Usina A, exibido sem precisar selecionar a usina. [RN2]
+        self.assertTrue(self._find("seletor_ano").is_displayed())
+        self.assertTrue(self._find("grafico").is_displayed())
+
+    # O ator verifica que o ano selecionado é 2026 e que o seletor oferece apenas
+    # 2025 e 2026, do primeiro ano com dados (janeiro de 2025) até o ano corrente.
+    # [RN3]
+        seletor = Select(self._find("seletor_ano"))
+        self.assertEqual(seletor.first_selected_option.text, "2026")
+        self.assertEqual([o.text for o in seletor.options], ["2025", "2026"])
+
+    # O ator verifica que o gráfico tem 12 barras, de janeiro a dezembro, e que a
+    # barra de março é a mais baixa.
+        self.assertEqual(len(self.driver.find_elements(*LOCATORS["barras"])), 12)
+        alturas = {mes: self._barra(mes).size["height"] for mes in range(1, 13)}
+        self.assertEqual(min(alturas, key=alturas.get), 3)
+
+    # O ator posiciona o cursor sobre a barra de janeiro e verifica o tooltip
+    # "1.250,40 kWh - 01/2026". Repete para março, "640,25 kWh - 03/2026", e para
+    # dezembro, "1.175,90 kWh - 12/2026". [RN1]
+        self.assertEqual(self._tooltip(1), "1.250,40 kWh - 01/2026")
+        self.assertEqual(self._tooltip(3), "640,25 kWh - 03/2026")
+        self.assertEqual(self._tooltip(12), "1.175,90 kWh - 12/2026")
 
 # [A1] - ALTERAR O ANO
 # ---------------------------------------------------------------
