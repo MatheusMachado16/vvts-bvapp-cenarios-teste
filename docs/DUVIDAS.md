@@ -27,3 +27,6 @@ D19 - UC002, A4: o cenario diz que, com periodo invertido, a listagem mantem os
 eventos de antes do clique (E8 a E1), mas o passo anterior deixa apenas E6.
 Decisao: o teste reabre a listagem antes desse passo; com periodo invertido o
 sistema exibe a mensagem e ignora as datas.
+
+D17 (decisao de implementacao): a listagem usa 10 eventos por pagina, na
+constante EVENTOS_POR_PAGINA. O controle so aparece com mais de uma pagina.

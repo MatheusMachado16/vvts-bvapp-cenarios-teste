@@ -35,6 +35,13 @@
     {% endfor %}
   </tbody>
 </table>
+{% if pagina.has_other_pages %}
+<nav aria-label="Paginação">
+  {% if pagina.has_previous %}<a id="pagina-anterior" href="?{{ consulta }}&amp;pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a id="pagina-proxima" href="?{{ consulta }}&amp;pagina={{ pagina.next_page_number }}">Próxima</a>{% endif %}
+</nav>
+{% endif %}
 {% if not eventos %}
 <p id="mensagem-sem-resultado">Nenhum evento encontrado para os filtros aplicados.</p>
 {% endif %}
