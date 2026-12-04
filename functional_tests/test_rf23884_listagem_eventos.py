@@ -127,20 +127,39 @@ class ListarEventosFunctionalTest(FunctionalTest):
              "Tensão acima do limite", "Alerta"],
         ])
 
-# [A1] - FILTRAR POR UM ÚNICO CAMPO
-# ---------------------------------------------------------------
-# O ator executa [FP] até a verificação dos campos.
+    def _ocorrencias(self):
+        return [campos[2] for campos in self._celulas()]
 
-# O ator seleciona "Usina B" em Usina e clica em "Buscar". O sistema exibe
-# somente E8 e E5, nessa ordem.
+    def test_a1_filtrar_por_um_unico_campo(self):
+    # [A1] - FILTRAR POR UM ÚNICO CAMPO
+    # O ator executa [FP] até a verificação dos campos.
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
 
-# O ator limpa o filtro anterior, seleciona "INV-A2" em Inversor e clica em
-# "Buscar". O sistema exibe somente E3.
+    # O ator seleciona "Usina B" em Usina e clica em "Buscar". O sistema exibe
+    # somente E8 e E5, nessa ordem.
+        self._select("filtro_usina", "Usina B")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(),
+                         ["25/10/2026 10:00", "12/10/2026 16:45"])
 
-# O ator limpa o filtro anterior e abre o campo Nível de severidade. Verifica
-# que ele oferece Informação, Alerta e Crítico. Seleciona "Crítico" e clica em
-# "Buscar". O sistema exibe somente E7 e E4, nessa ordem. [RN1]
+    # O ator limpa o filtro anterior, seleciona "INV-A2" em Inversor e clica em
+    # "Buscar". O sistema exibe somente E3.
+        self._select("filtro_usina", "Todas")
+        self._select("filtro_inversor", "INV-A2")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(), ["10/10/2026 11:15"])
 
+    # O ator limpa o filtro anterior e abre o campo Nível de severidade. Verifica
+    # que ele oferece Informação, Alerta e Crítico. Seleciona "Crítico" e clica em
+    # "Buscar". O sistema exibe somente E7 e E4, nessa ordem. [RN1]
+        self._select("filtro_inversor", "Todos")
+        opcoes = [o.text for o in Select(self._find("filtro_severidade")).options]
+        self.assertEqual(opcoes, ["Todos", "Informação", "Alerta", "Crítico"])
+        self._select("filtro_severidade", "Crítico")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(),
+                         ["20/10/2026 09:15", "12/10/2026 08:00"])
 
 # [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
 # ---------------------------------------------------------------
