@@ -31,6 +31,16 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 
+import json
+import shutil
+import tempfile
+from pathlib import Path
+from datetime import datetime
+
+from django.conf import settings
+from django.test import override_settings
+from faker import Faker
+
 from functional_tests.base import FunctionalTest
 
 ROUTES = {
@@ -52,6 +62,8 @@ LOCATORS = {
     "menu_eventos": (By.ID, "menu-eventos"),
     "sem_permissao": (By.ID, "mensagem-permissao"),
     "usuario_logado": (By.ID, "usuario-logado"),
+    "proxima": (By.ID, "pagina-proxima"),
+    "anterior": (By.ID, "pagina-anterior"),
 }
 
 class ListarEventosFunctionalTest(FunctionalTest):
@@ -313,29 +325,87 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self.assertEqual(self._find("sem_resultado").text, mensagem)
         self.assertEqual(self._linhas(), [])
 
-# [A6] - NAVEGAR ENTRE PÁGINAS
-# ---------------------------------------------------------------
-# O ator executa [A3]. A massa tem mais eventos que o tamanho da página (por
-# exemplo, se a página tiver 10, usar 25 eventos em três páginas; o tamanho
-# real não está definido).
+    def _massa_paginacao(self):
+        """Copia data/ para uma pasta temporária e completa 25 eventos."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        pasta = Path(temp.name)
+        shutil.copytree(settings.DATA_DIR, pasta, dirs_exist_ok=True)
+        fake = Faker("pt_BR")
+        fake.seed_instance(2026)
+        eventos = json.loads((pasta / "eventos.json").read_text(encoding="utf-8"))
+        for n in range(17):
+            usina, inversor = ("Usina A", "INV-A1") if n < 12 else ("Usina B", "INV-B1")
+            hora = fake.random_int(0, 23)
+            eventos.append({
+                "id": f"G{n}", "inversor": inversor, "usina": usina,
+                "ocorrencia": f"2026-09-{n + 1:02d}T{hora:02d}:00",
+                "tipo": "Aviso", "descricao": fake.sentence(nb_words=3),
+                "severidade": "Informação"})
+        (pasta / "eventos.json").write_text(json.dumps(eventos), encoding="utf-8")
+        troca = override_settings(DATA_DIR=pasta)
+        troca.enable()
+        self.addCleanup(troca.disable)
 
-# O ator verifica que a primeira página mostra os eventos mais recentes, com
-# o controle de navegação entre páginas. [RN6]
+    def _navegar(self, chave):
+        pagina = self.driver.find_element(By.TAG_NAME, "html")
+        self._click(chave)
+        self.wait.until(EC.staleness_of(pagina))
+        self._find("lista_eventos")
 
-# O ator clica em próxima página. O sistema mostra os eventos seguintes: o
-# primeiro é mais antigo que o último da página anterior e nenhum evento se
-# repete. O ator clica em página anterior e a primeira página volta com os
-# mesmos eventos.
+    def _datas(self):
+        return [datetime.strptime(t, "%d/%m/%Y %H:%M") for t in self._ocorrencias()]
 
-# O ator seleciona "Usina A" em Usina e clica em "Buscar". As páginas passam a
-# mostrar só eventos da Usina A, e o filtro continua aplicado ao navegar.
+    def test_a6_navegar_entre_paginas(self):
+        self._massa_paginacao()
+    # [A6] - NAVEGAR ENTRE PÁGINAS
+    # O ator executa [A3]. A massa tem mais eventos que o tamanho da página (por
+    # exemplo, se a página tiver 10, usar 25 eventos em três páginas; o tamanho
+    # real não está definido).
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
+        self._buscar()
 
-# O ator vai até a última página. Ela mostra os eventos mais antigos, pode ter
-# menos eventos que as anteriores e o controle não avança além dela.
+    # O ator verifica que a primeira página mostra os eventos mais recentes, com
+    # o controle de navegação entre páginas. [RN6]
+        primeira = self._ocorrencias()
+        datas_primeira = self._datas()
+        self.assertEqual(len(primeira), 10)
+        self.assertEqual(primeira[0], "25/10/2026 10:00")
+        self.assertTrue(self._find("proxima").is_displayed())
 
-# O ator aplica filtros que devolvem menos eventos que o tamanho da página. O
-# sistema mostra todos em uma única página, sem página seguinte. Se o controle
-# aparece nesse caso não está definido. [D17]
+    # O ator clica em próxima página. O sistema mostra os eventos seguintes: o
+    # primeiro é mais antigo que o último da página anterior e nenhum evento se
+    # repete. O ator clica em página anterior e a primeira página volta com os
+    # mesmos eventos.
+        self._navegar("proxima")
+        self.assertLess(self._datas()[0], datas_primeira[-1])
+        self.assertFalse(set(primeira) & set(self._ocorrencias()))
+        self._navegar("anterior")
+        self.assertEqual(self._ocorrencias(), primeira)
+
+    # O ator seleciona "Usina A" em Usina e clica em "Buscar". As páginas passam a
+    # mostrar só eventos da Usina A, e o filtro continua aplicado ao navegar.
+        self._select("filtro_usina", "Usina A")
+        self._buscar()
+        self.assertEqual({c[1] for c in self._celulas()}, {"Usina A"})
+        ultima_anterior = self._datas()[-1]
+        self._navegar("proxima")
+        self.assertEqual({c[1] for c in self._celulas()}, {"Usina A"})
+
+    # O ator vai até a última página. Ela mostra os eventos mais antigos, pode ter
+    # menos eventos que as anteriores e o controle não avança além dela.
+        self.assertEqual(len(self._linhas()), 8)
+        self.assertLess(self._datas()[0], ultima_anterior)
+        self.assertFalse(self.driver.find_elements(*LOCATORS["proxima"]))
+
+    # O ator aplica filtros que devolvem menos eventos que o tamanho da página. O
+    # sistema mostra todos em uma única página, sem página seguinte. Se o controle
+    # aparece nesse caso não está definido. [D17]
+        self._select("filtro_usina", "Usina B")
+        self._buscar()
+        self.assertEqual(len(self._linhas()), 7)
+        self.assertFalse(self.driver.find_elements(*LOCATORS["proxima"]))
 
 
     def _trocar_usuario(self, usuario):
