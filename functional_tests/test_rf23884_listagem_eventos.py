@@ -49,6 +49,9 @@ LOCATORS = {
     "linhas_lista": (By.CSS_SELECTOR, "#lista-eventos tbody tr"),
     "erro_periodo": (By.ID, "mensagem-erro-periodo"),
     "sem_resultado": (By.ID, "mensagem-sem-resultado"),
+    "menu_eventos": (By.ID, "menu-eventos"),
+    "sem_permissao": (By.ID, "mensagem-permissao"),
+    "usuario_logado": (By.ID, "usuario-logado"),
 }
 
 class ListarEventosFunctionalTest(FunctionalTest):
@@ -335,29 +338,65 @@ class ListarEventosFunctionalTest(FunctionalTest):
 # aparece nesse caso não está definido. [D17]
 
 
-# [A7] - ACESSO POR PERFIL
-# ---------------------------------------------------------------
-# Existem usuários "gestor.teste" (Gestor, Usinas A e B), "tecnico.teste"
-# (Técnico de Manutenção, Usina A), "operador.teste" (Operador de Usina,
-# Usina B), "tesoureiro.teste" (Tesoureiro), "administrador.teste"
-# (Administrador) e "cooperado.teste" (Cooperado).
+    def _trocar_usuario(self, usuario):
+        self.driver.delete_all_cookies()
+        self.entrar(usuario)
 
-# O ator entra com "gestor.teste", verifica que o item de menu da listagem
-# está exibido e abre a listagem. Aparecem E1 a E8 e o filtro Usina oferece
-# Usina A e Usina B. Ele seleciona "Usina B" e clica em "Buscar": aparecem só
-# E8 e E5. [RN7]
+    def _abrir_pelo_menu(self):
+        self._click("menu_eventos")
+        self._find("lista_eventos")
 
-# O ator entra com "tecnico.teste" e abre a listagem pelo menu. Aparecem só E1,
-# E2, E3, E4, E6 e E7 (Usina A), e o filtro Usina oferece somente Usina A.
+    def _usinas_oferecidas(self):
+        opcoes = Select(self._find("filtro_usina")).options
+        return [o.text for o in opcoes if o.text != "Todas"]
 
-# O ator entra com "operador.teste" e abre a listagem pelo menu. Aparecem só E5
-# e E8 (Usina B), e o filtro Usina oferece somente Usina B.
+    def test_a7_acesso_por_perfil(self):
+    # [A7] - ACESSO POR PERFIL
+    # Existem usuários "gestor.teste" (Gestor, Usinas A e B), "tecnico.teste"
+    # (Técnico de Manutenção, Usina A), "operador.teste" (Operador de Usina,
+    # Usina B), "tesoureiro.teste" (Tesoureiro), "administrador.teste"
+    # (Administrador) e "cooperado.teste" (Cooperado).
 
-# Para "tesoureiro.teste", "administrador.teste" e "cooperado.teste", o ator
-# entra e verifica que o item de menu da listagem não é exibido. Digita o
-# endereço da listagem no navegador e verifica que o sistema exibe "Você não
-# tem permissão para acessar esta tela." e não mostra nenhum evento.
+    # O ator entra com "gestor.teste", verifica que o item de menu da listagem
+    # está exibido e abre a listagem. Aparecem E1 a E8 e o filtro Usina oferece
+    # Usina A e Usina B. Ele seleciona "Usina B" e clica em "Buscar": aparecem só
+    # E8 e E5. [RN7]
+        self.entrar("gestor.teste")
+        self._abrir_pelo_menu()
+        self.assertEqual(len(self._linhas()), 8)
+        self.assertEqual(self._usinas_oferecidas(), ["Usina A", "Usina B"])
+        self._select("filtro_usina", "Usina B")
+        self._buscar()
+        self.assertEqual(self._ocorrencias(), ["25/10/2026 10:00", "12/10/2026 16:45"])
 
+    # O ator entra com "tecnico.teste" e abre a listagem pelo menu. Aparecem só E1,
+    # E2, E3, E4, E6 e E7 (Usina A), e o filtro Usina oferece somente Usina A.
+        self._trocar_usuario("tecnico.teste")
+        self._abrir_pelo_menu()
+        self.assertEqual(self._ocorrencias(), [
+            "20/10/2026 09:15", "15/10/2026 17:30", "12/10/2026 08:00",
+            "10/10/2026 11:15", "08/10/2026 14:30", "05/10/2026 09:00"])
+        self.assertEqual(self._usinas_oferecidas(), ["Usina A"])
+
+    # O ator entra com "operador.teste" e abre a listagem pelo menu. Aparecem só E5
+    # e E8 (Usina B), e o filtro Usina oferece somente Usina B.
+        self._trocar_usuario("operador.teste")
+        self._abrir_pelo_menu()
+        self.assertEqual(self._ocorrencias(), ["25/10/2026 10:00", "12/10/2026 16:45"])
+        self.assertEqual(self._usinas_oferecidas(), ["Usina B"])
+
+    # Para "tesoureiro.teste", "administrador.teste" e "cooperado.teste", o ator
+    # entra e verifica que o item de menu da listagem não é exibido. Digita o
+    # endereço da listagem no navegador e verifica que o sistema exibe "Você não
+    # tem permissão para acessar esta tela." e não mostra nenhum evento.
+        for usuario in ("tesoureiro.teste", "administrador.teste", "cooperado.teste"):
+            with self.subTest(usuario=usuario):
+                self._trocar_usuario(usuario)
+                self.assertFalse(self.driver.find_elements(*LOCATORS["menu_eventos"]))
+                self.driver.get(self._url("listar"))
+                self.assertEqual(self._find("sem_permissao").text,
+                                 "Você não tem permissão para acessar esta tela.")
+                self.assertEqual(self._linhas(), [])
 
 # [RN1] - CAMPOS DA LISTAGEM
 # ---------------------------------------------------------------
