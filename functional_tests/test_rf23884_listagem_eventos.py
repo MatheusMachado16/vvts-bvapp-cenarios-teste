@@ -1,0 +1,237 @@
+'''
+UC002 - Listar e filtrar eventos dos inversores
+
+Objetivo: Permitir que o Gestor, o Técnico de Manutenção e o Operador de Usina
+listem os eventos gerados nos inversores das usinas a que têm acesso e os
+filtrem por período, nível de severidade, inversor e usina.
+
+Requisitos:
+- RF23884
+
+Ator:
+- Gestor
+- Técnico de Manutenção
+- Operador de Usina
+'''
+
+# MASSA DE EVENTOS (usada em todos os fluxos)
+# ---------------------------------------------------------------
+# Inversor | Usina   | Ocorrência       | Tipo   | Descrição              | Severidade
+# E1 INV-A1 | Usina A | 05/10/2026 09:00 | Aviso  | Reinicialização        | Informação
+# E2 INV-A1 | Usina A | 08/10/2026 14:30 | Alarme | Tensão acima do limite | Alerta
+# E3 INV-A2 | Usina A | 10/10/2026 11:15 | Alarme | Sobretensão            | Alerta
+# E4 INV-A1 | Usina A | 12/10/2026 08:00 | Falha  | Falha de comunicação   | Crítico
+# E5 INV-B1 | Usina B | 12/10/2026 16:45 | Alarme | Sobretensão            | Alerta
+# E6 INV-A1 | Usina A | 15/10/2026 17:30 | Alarme | Sobretensão            | Alerta
+# E7 INV-A1 | Usina A | 20/10/2026 09:15 | Falha  | Falha de comunicação   | Crítico
+# E8 INV-B1 | Usina B | 25/10/2026 10:00 | Aviso  | Reinicialização        | Informação
+# A Usina A tem os inversores INV-A1 e INV-A2; a Usina B tem o INV-B1. O
+# evento E2 foi registrado no sistema depois do E8, embora tenha ocorrido antes.
+
+
+# [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
+# ---------------------------------------------------------------
+
+# O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
+# acessa a página de listagem de eventos. Nenhum filtro está aplicado. [A7]
+
+# O ator verifica que existem a listagem e os campos de filtro "Data de
+# início", "Data de fim", "Nível de severidade", "Inversor" e "Usina", além do
+# botão "Buscar". Para cada evento listado, verifica o ID do inversor, a
+# Usina, a data e hora de ocorrência, o Tipo, a Descrição e o Nível de
+# severidade. [RN1]
+
+# O ator informa "01/10/2026" em Data de início e "18/10/2026" em Data de fim,
+# seleciona "Alerta" em Nível de severidade, "Usina A" em Usina e "INV-A1" em
+# Inversor, e clica em "Buscar". [A4]
+
+# O sistema valida os filtros e aplica todos em conjunto. [RN2]
+
+# O ator verifica que a lista contém E6 (15/10/2026 17:30) e E2 (08/10/2026
+# 14:30), nessa ordem, e que E1, E3, E4, E5, E7 e E8 não aparecem. [RN3]
+
+
+# [A1] - FILTRAR POR UM ÚNICO CAMPO
+# ---------------------------------------------------------------
+# O ator executa [FP] até a verificação dos campos.
+
+# O ator seleciona "Usina B" em Usina e clica em "Buscar". O sistema exibe
+# somente E8 e E5, nessa ordem.
+
+# O ator limpa o filtro anterior, seleciona "INV-A2" em Inversor e clica em
+# "Buscar". O sistema exibe somente E3.
+
+# O ator limpa o filtro anterior e abre o campo Nível de severidade. Verifica
+# que ele oferece Informação, Alerta e Crítico. Seleciona "Crítico" e clica em
+# "Buscar". O sistema exibe somente E7 e E4, nessa ordem. [RN1]
+
+
+# [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
+# ---------------------------------------------------------------
+# O ator executa [FP].
+
+# O ator troca o Nível de severidade de "Alerta" para "Crítico", mantém os
+# demais filtros e clica em "Buscar". O sistema exibe somente E4: E7 não
+# aparece porque ocorreu em 20/10/2026, fora do período de 01/10 a 18/10.
+
+# O ator limpa todos os filtros, seleciona "Usina A" em Usina e "Alerta" em
+# Nível de severidade e clica em "Buscar". O sistema exibe E6, E3 e E2, nessa
+# ordem, e E5 (Alerta, mas da Usina B) não aparece.
+
+
+# [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
+# ---------------------------------------------------------------
+# O ator executa [FP] até a verificação dos campos.
+
+# O ator clica em "Buscar" sem preencher nenhum filtro. O sistema exibe todos
+# os eventos das usinas do Gestor, do mais recente para o mais antigo: E8, E7,
+# E6, E5, E4, E3, E2 e E1, distribuídos em páginas se houver paginação. [RN2]
+# [A6]
+
+# O ator verifica que E5 (12/10/2026 16:45) aparece antes de E4 (12/10/2026
+# 08:00), pois o horário decide a ordem dentro do mesmo dia. [RN3]
+
+# O ator verifica que E2 aparece depois de E3 e antes de E1, apesar de ter sido
+# registrado depois de E8: a ordem usa a data e hora de ocorrência, não a de
+# registro. [RN3]
+
+
+# [A4] - FILTRAR POR PERÍODO
+# ---------------------------------------------------------------
+# O ator executa [FP] até a verificação dos campos.
+
+# O ator informa "08/10/2026" em Data de início e "15/10/2026" em Data de fim e
+# clica em "Buscar". O sistema exibe E6, E5, E4, E3 e E2, nessa ordem,
+# incluindo os dias 08/10 e 15/10 por inteiro. [RN4]
+
+# O ator informa só Data de início "20/10/2026" e clica em "Buscar". O sistema
+# exibe E8 e E7, e nenhum evento anterior a 20/10/2026.
+
+# O ator informa só Data de fim "08/10/2026" e clica em "Buscar". O sistema
+# exibe E2 (14:30 do dia 08/10) e E1, e nenhum evento posterior.
+
+# O ator informa "15/10/2026" em Data de início e em Data de fim. O sistema
+# aceita o período e exibe somente E6, ocorrido às 17:30 desse dia.
+
+# O ator informa "20/10/2026" em Data de início e "05/10/2026" em Data de fim e
+# clica em "Buscar". O sistema exibe a mensagem "A data de início não pode ser
+# posterior à data de fim." e não aplica o filtro. O ator verifica que a
+# listagem continua com os mesmos eventos de antes do clique (E8 a E1) e que a
+# mensagem de ausência de eventos não aparece. [RN4]
+
+# O ator corrige Data de fim para "25/10/2026" e clica em "Buscar". O sistema
+# exibe E8 e E7 e a mensagem de erro deixa de aparecer.
+
+
+# [A5] - BUSCA SEM RESULTADO
+# ---------------------------------------------------------------
+# O ator executa [FP] até a verificação dos campos.
+
+# O ator informa "01/01/2020" em Data de início e "31/01/2020" em Data de fim e
+# clica em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para
+# os filtros aplicados.", nenhuma linha de evento, e os campos de filtro
+# continuam preenchidos. [RN5]
+
+# O ator altera o período para 01/10/2026 a 31/10/2026 e clica em "Buscar". O
+# sistema exibe E8, E7, E6, E5, E4, E3, E2 e E1, e a mensagem deixa de
+# aparecer.
+
+# O ator seleciona "Usina B" em Usina e "Crítico" em Nível de severidade e clica
+# em "Buscar". O sistema exibe a mensagem "Nenhum evento encontrado para os
+# filtros aplicados.": existem eventos da Usina B (E5 e E8) e Críticos (E4 e
+# E7), mas nenhum que atenda aos dois filtros.
+
+
+# [A6] - NAVEGAR ENTRE PÁGINAS
+# ---------------------------------------------------------------
+# O ator executa [A3]. A massa tem mais eventos que o tamanho da página (por
+# exemplo, se a página tiver 10, usar 25 eventos em três páginas; o tamanho
+# real não está definido).
+
+# O ator verifica que a primeira página mostra os eventos mais recentes, com
+# o controle de navegação entre páginas. [RN6]
+
+# O ator clica em próxima página. O sistema mostra os eventos seguintes: o
+# primeiro é mais antigo que o último da página anterior e nenhum evento se
+# repete. O ator clica em página anterior e a primeira página volta com os
+# mesmos eventos.
+
+# O ator seleciona "Usina A" em Usina e clica em "Buscar". As páginas passam a
+# mostrar só eventos da Usina A, e o filtro continua aplicado ao navegar.
+
+# O ator vai até a última página. Ela mostra os eventos mais antigos, pode ter
+# menos eventos que as anteriores e o controle não avança além dela.
+
+# O ator aplica filtros que devolvem menos eventos que o tamanho da página. O
+# sistema mostra todos em uma única página, sem página seguinte. Se o controle
+# aparece nesse caso não está definido. [D17]
+
+
+# [A7] - ACESSO POR PERFIL
+# ---------------------------------------------------------------
+# Existem usuários "gestor.teste" (Gestor, Usinas A e B), "tecnico.teste"
+# (Técnico de Manutenção, Usina A), "operador.teste" (Operador de Usina,
+# Usina B), "tesoureiro.teste" (Tesoureiro), "administrador.teste"
+# (Administrador) e "cooperado.teste" (Cooperado).
+
+# O ator entra com "gestor.teste", verifica que o item de menu da listagem
+# está exibido e abre a listagem. Aparecem E1 a E8 e o filtro Usina oferece
+# Usina A e Usina B. Ele seleciona "Usina B" e clica em "Buscar": aparecem só
+# E8 e E5. [RN7]
+
+# O ator entra com "tecnico.teste" e abre a listagem pelo menu. Aparecem só E1,
+# E2, E3, E4, E6 e E7 (Usina A), e o filtro Usina oferece somente Usina A.
+
+# O ator entra com "operador.teste" e abre a listagem pelo menu. Aparecem só E5
+# e E8 (Usina B), e o filtro Usina oferece somente Usina B.
+
+# Para "tesoureiro.teste", "administrador.teste" e "cooperado.teste", o ator
+# entra e verifica que o item de menu da listagem não é exibido. Digita o
+# endereço da listagem no navegador e verifica que o sistema exibe "Você não
+# tem permissão para acessar esta tela." e não mostra nenhum evento.
+
+
+# [RN1] - CAMPOS DA LISTAGEM
+# ---------------------------------------------------------------
+
+# Cada evento mostra: ID do inversor, Usina, Data e hora de ocorrência, Tipo,
+# Descrição e Nível de severidade (Informação, Alerta ou Crítico). [D11]
+
+# [RN2] - FILTROS
+# ---------------------------------------------------------------
+
+# A listagem pode ser filtrada por período, nível de severidade, inversor e
+# usina. Os filtros são opcionais e combináveis (E, não OU), e sem filtros
+# aparecem todos os eventos das usinas do usuário. [D14]
+
+# [RN3] - ORDEM
+# ---------------------------------------------------------------
+
+# Os eventos aparecem do mais recente para o mais antigo, pela data e hora de
+# ocorrência, e não pela de registro. [D12]
+
+# [RN4] - PERÍODO
+# ---------------------------------------------------------------
+
+# Data de início posterior à de fim: mensagem e filtro não aplicado. Com só
+# uma das datas, vale "a partir de" ou "até". O dia da data de fim entra por
+# inteiro, até 23:59:59. [D14] [D18]
+
+# [RN5] - SEM RESULTADO
+# ---------------------------------------------------------------
+
+# Sem eventos para os filtros aplicados, o sistema exibe "Nenhum evento
+# encontrado para os filtros aplicados." [D13]
+
+# [RN6] - PAGINAÇÃO
+# ---------------------------------------------------------------
+
+# A listagem é paginada, com controle de navegação, no mesmo padrão da consulta
+# histórica de medições. O tamanho da página não está definido. [D17]
+
+# [RN7] - ACESSO
+# ---------------------------------------------------------------
+
+# Gestor, Técnico de Manutenção e Operador de Usina acessam e veem só os
+# eventos das usinas a que têm acesso. Os demais perfis não veem o item de
+# menu e, no acesso direto, recebem a mensagem de permissão. [D10] [D15]
