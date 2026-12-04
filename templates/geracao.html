@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<style>
+  #grafico { display: flex; align-items: flex-end; gap: .5rem; height: 330px; margin-top: 1rem; }
+  .mes { position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+         align-items: center; height: 100%; flex: 1; }
+  .barra { width: 100%; background: #2a6fb0; }
+  .tooltip { display: none; position: absolute; bottom: 100%; white-space: nowrap;
+             background: #222; color: #fff; padding: .25rem .5rem; font-size: .8rem; z-index: 1; }
+  .mes:hover .tooltip { display: block; }
+</style>
+<h2>Geração mensal - {{ usina }}</h2>
+<label>Ano
+  <select id="seletor-ano" name="ano">
+    {% for a in anos %}<option {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select></label>
+<div id="grafico">
+  {% for m in meses %}
+  <div class="mes" id="mes-{{ m.numero }}">
+    <span class="tooltip" id="tooltip-{{ m.numero }}">{{ m.tooltip }}</span>
+    <div class="barra" id="barra-{{ m.numero }}" style="height: {{ m.altura }}px"></div>
+    <span>{{ m.numero }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

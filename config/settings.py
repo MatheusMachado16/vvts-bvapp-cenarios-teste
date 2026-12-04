@@ -27,3 +27,5 @@ SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Recife"
 STATIC_URL = "static/"
+
+ANO_CORRENTE = None  # None = ano do relógio; os testes fixam 2026
