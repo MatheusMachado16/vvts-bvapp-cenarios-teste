@@ -1,0 +1,2 @@
+[{"nome": "Usina A", "inversores": ["INV-A1", "INV-A2"]},
+ {"nome": "Usina B", "inversores": ["INV-B1"]}]

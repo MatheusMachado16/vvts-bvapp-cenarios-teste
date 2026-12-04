@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h2>Eventos dos inversores</h2>
+<form method="get">
+  <label>Data de início
+    <input id="filtro-data-inicio" name="data_inicio" placeholder="dd/mm/aaaa" value="{{ filtros.data_inicio }}"></label>
+  <label>Data de fim
+    <input id="filtro-data-fim" name="data_fim" placeholder="dd/mm/aaaa" value="{{ filtros.data_fim }}"></label>
+  <label>Nível de severidade
+    <select id="filtro-severidade" name="severidade">
+      <option value="">Todos</option>
+      {% for s in severidades %}<option {% if s == filtros.severidade %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></label>
+  <label>Inversor
+    <select id="filtro-inversor" name="inversor">
+      <option value="">Todos</option>
+      {% for i in inversores %}<option {% if i == filtros.inversor %}selected{% endif %}>{{ i }}</option>{% endfor %}
+    </select></label>
+  <label>Usina
+    <select id="filtro-usina" name="usina">
+      <option value="">Todas</option>
+      {% for u in usinas %}<option {% if u == filtros.usina %}selected{% endif %}>{{ u }}</option>{% endfor %}
+    </select></label>
+  <button id="botao-buscar">Buscar</button>
+</form>
+<table id="lista-eventos">
+  <thead><tr><th>Inversor</th><th>Usina</th><th>Ocorrência</th><th>Tipo</th><th>Descrição</th><th>Severidade</th></tr></thead>
+  <tbody>
+    {% for e in eventos %}
+    <tr><td>{{ e.inversor }}</td><td>{{ e.usina }}</td><td>{{ e.quando|date:"d/m/Y H:i" }}</td>
+        <td>{{ e.tipo }}</td><td>{{ e.descricao }}</td><td>{{ e.severidade }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

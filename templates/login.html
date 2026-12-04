@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<form method="post">
+  {% csrf_token %}
+  <label>Usuário <input id="usuario" name="usuario" required></label>
+  <label>Senha <input id="senha" name="senha" type="password" required></label>
+  <button id="botao-entrar">Entrar</button>
+</form>
+{% endblock %}

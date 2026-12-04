@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>BVapp</title>
+  <style>
+    body { font-family: sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1.5rem; }
+    label { display: flex; flex-direction: column; gap: .3rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #ccc; padding: .5rem; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>BVapp</h1>
+  {% if request.session.usuario %}
+    <p id="usuario-logado">{{ request.session.usuario }}</p>
+    <nav><a id="menu-eventos" href="{% url 'eventos' %}">Eventos</a></nav>
+  {% endif %}
+  {% block conteudo %}{% endblock %}
+</body>
+</html>
