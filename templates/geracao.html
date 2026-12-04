@@ -18,7 +18,7 @@
   {% for m in meses %}
   <div class="mes" id="mes-{{ m.numero }}">
     <span class="tooltip" id="tooltip-{{ m.numero }}">{{ m.tooltip }}</span>
-    <div class="barra" id="barra-{{ m.numero }}" style="height: {{ m.altura }}px"></div>
+    <div class="barra" id="barra-{{ m.numero }}" style="{{ m.estilo }}"></div>
     <span>{{ m.numero }}</span>
   </div>
   {% endfor %}

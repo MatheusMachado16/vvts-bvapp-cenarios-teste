@@ -30,6 +30,8 @@ Ator:
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
+from selenium.common.exceptions import (
+    StaleElementReferenceException, WebDriverException,)
 
 import json
 import shutil
@@ -66,6 +68,16 @@ LOCATORS = {
     "anterior": (By.ID, "pagina-anterior"),
 }
 
+def _pagina_trocou(elemento):
+    def _condicao(driver):
+        try:
+            elemento.is_enabled()
+            return False
+        except (StaleElementReferenceException, WebDriverException):
+            return True
+    return _condicao
+
+
 class ListarEventosFunctionalTest(FunctionalTest):
     """Testes funcionais do caso de uso UC002 - Listar e filtrar eventos."""
 
@@ -92,7 +104,7 @@ class ListarEventosFunctionalTest(FunctionalTest):
     def _buscar(self):
         pagina = self.driver.find_element(By.TAG_NAME, "html")
         self._click("btn_buscar")
-        self.wait.until(EC.staleness_of(pagina))
+        self.wait.until(_pagina_trocou(pagina))
         self._find("lista_eventos")
 
     def _celulas(self):
@@ -102,8 +114,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         ]
 
     def test_fp_listar_com_todos_os_filtros(self):
-    # [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
-    # O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
+        # [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
+        # O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
         self.entrar("gestor.teste")
         self.driver.get(self._url("listar"))
     # acessa a página de listagem de eventos. Nenhum filtro está aplicado. [A7]
@@ -148,8 +160,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         return [campos[2] for campos in self._celulas()]
 
     def test_a1_filtrar_por_um_unico_campo(self):
-    # [A1] - FILTRAR POR UM ÚNICO CAMPO
-    # O ator executa [FP] até a verificação dos campos.
+        # [A1] - FILTRAR POR UM ÚNICO CAMPO
+        # O ator executa [FP] até a verificação dos campos.
         self.entrar("gestor.teste")
         self.driver.get(self._url("listar"))
 
@@ -171,7 +183,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
     # que ele oferece Informação, Alerta e Crítico. Seleciona "Crítico" e clica em
     # "Buscar". O sistema exibe somente E7 e E4, nessa ordem. [RN1]
         self._select("filtro_inversor", "Todos")
-        opcoes = [o.text for o in Select(self._find("filtro_severidade")).options]
+        opcoes = [o.text for o in Select(
+            self._find("filtro_severidade")).options]
         self.assertEqual(opcoes, ["Todos", "Informação", "Alerta", "Crítico"])
         self._select("filtro_severidade", "Crítico")
         self._buscar()
@@ -179,8 +192,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
                          ["20/10/2026 09:15", "12/10/2026 08:00"])
 
     def test_a2_combinar_dois_filtros_e_alterar(self):
-    # [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
-    # O ator executa [FP].
+        # [A2] - COMBINAR DOIS FILTROS E ALTERAR FILTROS
+        # O ator executa [FP].
         self.test_fp_listar_com_todos_os_filtros()
 
     # O ator troca o Nível de severidade de "Alerta" para "Crítico", mantém os
@@ -204,8 +217,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         ])
 
     def test_a3_buscar_sem_filtros_e_conferir_ordem(self):
-    # [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
-    # O ator executa [FP] até a verificação dos campos.
+        # [A3] - BUSCAR SEM FILTROS E CONFERIR A ORDEM
+        # O ator executa [FP] até a verificação dos campos.
         self.entrar("gestor.teste")
         self.driver.get(self._url("listar"))
 
@@ -225,7 +238,7 @@ class ListarEventosFunctionalTest(FunctionalTest):
     # 08:00), pois o horário decide a ordem dentro do mesmo dia. [RN3]
         self.assertLess(ocorrencias.index("12/10/2026 16:45"),
                         ocorrencias.index("12/10/2026 08:00"))
-        
+
     # O ator verifica que E2 aparece depois de E3 e antes de E1, apesar de ter sido
     # registrado depois de E8: a ordem usa a data e hora de ocorrência, não a de
     # registro. [RN3]
@@ -240,8 +253,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self._buscar()
 
     def test_a4_filtrar_por_periodo(self):
-    # [A4] - FILTRAR POR PERÍODO
-    # O ator executa [FP] até a verificação dos campos.
+        # [A4] - FILTRAR POR PERÍODO
+        # O ator executa [FP] até a verificação dos campos.
         self.entrar("gestor.teste")
         self.driver.get(self._url("listar"))
 
@@ -292,8 +305,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self.assertFalse(self.driver.find_elements(*LOCATORS["erro_periodo"]))
 
     def test_a5_busca_sem_resultado(self):
-    # [A5] - BUSCA SEM RESULTADO
-    # O ator executa [FP] até a verificação dos campos.
+        # [A5] - BUSCA SEM RESULTADO
+        # O ator executa [FP] até a verificação dos campos.
         self.entrar("gestor.teste")
         self.driver.get(self._url("listar"))
         mensagem = "Nenhum evento encontrado para os filtros aplicados."
@@ -305,8 +318,10 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self._periodo("01/01/2020", "31/01/2020")
         self.assertEqual(self._find("sem_resultado").text, mensagem)
         self.assertEqual(self._linhas(), [])
-        self.assertEqual(self._find("filtro_data_inicio").get_attribute("value"), "01/01/2020")
-        self.assertEqual(self._find("filtro_data_fim").get_attribute("value"), "31/01/2020")
+        self.assertEqual(self._find(
+            "filtro_data_inicio").get_attribute("value"), "01/01/2020")
+        self.assertEqual(self._find(
+            "filtro_data_fim").get_attribute("value"), "31/01/2020")
 
     # O ator altera o período para 01/10/2026 a 31/10/2026 e clica em "Buscar". O
     # sistema exibe E8, E7, E6, E5, E4, E3, E2 e E1, e a mensagem deixa de
@@ -333,9 +348,11 @@ class ListarEventosFunctionalTest(FunctionalTest):
         shutil.copytree(settings.DATA_DIR, pasta, dirs_exist_ok=True)
         fake = Faker("pt_BR")
         fake.seed_instance(2026)
-        eventos = json.loads((pasta / "eventos.json").read_text(encoding="utf-8"))
+        eventos = json.loads(
+            (pasta / "eventos.json").read_text(encoding="utf-8"))
         for n in range(17):
-            usina, inversor = ("Usina A", "INV-A1") if n < 12 else ("Usina B", "INV-B1")
+            usina, inversor = (
+                "Usina A", "INV-A1") if n < 12 else ("Usina B", "INV-B1")
             hora = fake.random_int(0, 23)
             eventos.append({
                 "id": f"G{n}", "inversor": inversor, "usina": usina,
@@ -350,7 +367,7 @@ class ListarEventosFunctionalTest(FunctionalTest):
     def _navegar(self, chave):
         pagina = self.driver.find_element(By.TAG_NAME, "html")
         self._click(chave)
-        self.wait.until(EC.staleness_of(pagina))
+        self.wait.until(_pagina_trocou(pagina))
         self._find("lista_eventos")
 
     def _datas(self):
@@ -407,7 +424,6 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self.assertEqual(len(self._linhas()), 7)
         self.assertFalse(self.driver.find_elements(*LOCATORS["proxima"]))
 
-
     def _trocar_usuario(self, usuario):
         self.driver.delete_all_cookies()
         self.entrar(usuario)
@@ -421,23 +437,24 @@ class ListarEventosFunctionalTest(FunctionalTest):
         return [o.text for o in opcoes if o.text != "Todas"]
 
     def test_a7_acesso_por_perfil(self):
-    # [A7] - ACESSO POR PERFIL
-    # Existem usuários "gestor.teste" (Gestor, Usinas A e B), "tecnico.teste"
-    # (Técnico de Manutenção, Usina A), "operador.teste" (Operador de Usina,
-    # Usina B), "tesoureiro.teste" (Tesoureiro), "administrador.teste"
-    # (Administrador) e "cooperado.teste" (Cooperado).
+        # [A7] - ACESSO POR PERFIL
+        # Existem usuários "gestor.teste" (Gestor, Usinas A e B), "tecnico.teste"
+        # (Técnico de Manutenção, Usina A), "operador.teste" (Operador de Usina,
+        # Usina B), "tesoureiro.teste" (Tesoureiro), "administrador.teste"
+        # (Administrador) e "cooperado.teste" (Cooperado).
 
-    # O ator entra com "gestor.teste", verifica que o item de menu da listagem
-    # está exibido e abre a listagem. Aparecem E1 a E8 e o filtro Usina oferece
-    # Usina A e Usina B. Ele seleciona "Usina B" e clica em "Buscar": aparecem só
-    # E8 e E5. [RN7]
+        # O ator entra com "gestor.teste", verifica que o item de menu da listagem
+        # está exibido e abre a listagem. Aparecem E1 a E8 e o filtro Usina oferece
+        # Usina A e Usina B. Ele seleciona "Usina B" e clica em "Buscar": aparecem só
+        # E8 e E5. [RN7]
         self.entrar("gestor.teste")
         self._abrir_pelo_menu()
         self.assertEqual(len(self._linhas()), 8)
         self.assertEqual(self._usinas_oferecidas(), ["Usina A", "Usina B"])
         self._select("filtro_usina", "Usina B")
         self._buscar()
-        self.assertEqual(self._ocorrencias(), ["25/10/2026 10:00", "12/10/2026 16:45"])
+        self.assertEqual(self._ocorrencias(), [
+                         "25/10/2026 10:00", "12/10/2026 16:45"])
 
     # O ator entra com "tecnico.teste" e abre a listagem pelo menu. Aparecem só E1,
     # E2, E3, E4, E6 e E7 (Usina A), e o filtro Usina oferece somente Usina A.
@@ -452,7 +469,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
     # e E8 (Usina B), e o filtro Usina oferece somente Usina B.
         self._trocar_usuario("operador.teste")
         self._abrir_pelo_menu()
-        self.assertEqual(self._ocorrencias(), ["25/10/2026 10:00", "12/10/2026 16:45"])
+        self.assertEqual(self._ocorrencias(), [
+                         "25/10/2026 10:00", "12/10/2026 16:45"])
         self.assertEqual(self._usinas_oferecidas(), ["Usina B"])
 
     # Para "tesoureiro.teste", "administrador.teste" e "cooperado.teste", o ator
@@ -462,7 +480,8 @@ class ListarEventosFunctionalTest(FunctionalTest):
         for usuario in ("tesoureiro.teste", "administrador.teste", "cooperado.teste"):
             with self.subTest(usuario=usuario):
                 self._trocar_usuario(usuario)
-                self.assertFalse(self.driver.find_elements(*LOCATORS["menu_eventos"]))
+                self.assertFalse(self.driver.find_elements(
+                    *LOCATORS["menu_eventos"]))
                 self.driver.get(self._url("listar"))
                 self.assertEqual(self._find("sem_permissao").text,
                                  "Você não tem permissão para acessar esta tela.")

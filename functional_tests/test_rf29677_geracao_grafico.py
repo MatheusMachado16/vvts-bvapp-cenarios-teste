@@ -16,6 +16,8 @@ from selenium.webdriver import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
+from selenium.common.exceptions import StaleElementReferenceException
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from functional_tests.base import SENHA_TESTE, FunctionalTest
 
@@ -34,12 +36,14 @@ LOCATORS = {
 # Usina A 2026: jan 1.250,40 | mar 640,25 | dez 1.175,90 (março é o menor)
 # Usina A 2025: jan 1.100,00 | mar 980,30
 
+
 def _registros(usina, ano, fixos, fake):
     return [
         {"usina": usina, "mes": f"{ano}-{mes:02d}",
          "kwh": fixos.get(mes, fake.random_int(80000, 140000) / 100)}
         for mes in range(1, 13)
     ]
+
 
 class GeracaoGraficoFunctionalTest(FunctionalTest):
     """Testes funcionais do caso de uso UC001 - Gráfico de geração por período."""
@@ -55,7 +59,8 @@ class GeracaoGraficoFunctionalTest(FunctionalTest):
         fake.seed_instance(2026)
         geracao = (
             _registros("Usina A", 2025, {1: 1100.00, 3: 980.30}, fake)
-            + _registros("Usina A", 2026, {1: 1250.40, 3: 640.25, 12: 1175.90}, fake)
+            + _registros("Usina A", 2026,
+                         {1: 1250.40, 3: 640.25, 12: 1175.90}, fake)
         )
         self.usar_massa(
             usuarios=[{"usuario": "gestor.teste", "senha": SENHA_TESTE,
@@ -72,18 +77,19 @@ class GeracaoGraficoFunctionalTest(FunctionalTest):
         return self.wait.until(EC.presence_of_element_located((By.ID, f"barra-{numero:02d}")))
 
     def _tooltip(self, numero):
-        """Posiciona o cursor sobre o mês e devolve o texto do tooltip."""
-        ActionChains(self.driver).move_to_element(self._mes(numero)).perform()
+        mes = self.wait.until(
+            EC.presence_of_element_located((By.ID, f"mes-{numero:02d}")))
+        ActionChains(self.driver).move_to_element(mes).perform()
         tooltip = self.wait.until(
             EC.visibility_of_element_located((By.ID, f"tooltip-{numero:02d}")))
         return tooltip.text
-    
+
     def test_fp_visualizar_grafico_da_usina_unica(self):
-    # [FP] - FLUXO PRINCIPAL
-    # O ator "gestor.teste", com perfil Gestor e acesso somente à "Usina A",
-    # acessa a tela de visualização gráfica de geração por período. O ano corrente
-    # do sistema é 2026 e a Usina A tem energia gerada coletada em todos os meses
-    # de 2025 e 2026. [A2] [A6]
+        # [FP] - FLUXO PRINCIPAL
+        # O ator "gestor.teste", com perfil Gestor e acesso somente à "Usina A",
+        # acessa a tela de visualização gráfica de geração por período. O ano corrente
+        # do sistema é 2026 e a Usina A tem energia gerada coletada em todos os meses
+        # de 2025 e 2026. [A2] [A6]
         self._massa_gestor_usina_a()
         self.entrar("gestor.teste")
         self.driver.get(self._url("geracao"))
@@ -102,8 +108,10 @@ class GeracaoGraficoFunctionalTest(FunctionalTest):
 
     # O ator verifica que o gráfico tem 12 barras, de janeiro a dezembro, e que a
     # barra de março é a mais baixa.
-        self.assertEqual(len(self.driver.find_elements(*LOCATORS["barras"])), 12)
-        alturas = {mes: self._barra(mes).size["height"] for mes in range(1, 13)}
+        self.assertEqual(
+            len(self.driver.find_elements(*LOCATORS["barras"])), 12)
+        alturas = {mes: self._barra(mes).size["height"]
+                   for mes in range(1, 13)}
         self.assertEqual(min(alturas, key=alturas.get), 3)
 
     # O ator posiciona o cursor sobre a barra de janeiro e verifica o tooltip
@@ -113,22 +121,55 @@ class GeracaoGraficoFunctionalTest(FunctionalTest):
         self.assertEqual(self._tooltip(3), "640,25 kWh - 03/2026")
         self.assertEqual(self._tooltip(12), "1.175,90 kWh - 12/2026")
 
-# [A1] - ALTERAR O ANO
-# ---------------------------------------------------------------
-# O ator executa [FP] até a verificação das 12 barras.
+    def _selecionar_ano(self, ano):
+        Select(self._find("seletor_ano")).select_by_visible_text(str(ano))
 
-# O ator escolhe 2025 no seletor de ano.
+    def _esperar_tooltip(self, numero, esperado):
+        """Espera o gráfico terminar de atualizar (sem recarregar a página)."""
+        espera = WebDriverWait(
+            self.driver, 10, ignored_exceptions=(StaleElementReferenceException,))
+        espera.until(lambda d: self._tooltip(numero) == esperado)
 
-# O sistema atualiza o gráfico sem recarregar a página. O ator verifica que a
-# aba do navegador não exibe indicador de carregamento, que o seletor mostra
-# 2025 e que existem 12 barras.
+    def test_a1_alterar_o_ano(self):
+        # [A1] - ALTERAR O ANO
+        # O ator executa [FP] até a verificação das 12 barras.
+        self._massa_gestor_usina_a()
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("geracao"))
+        self.assertEqual(
+            len(self.driver.find_elements(*LOCATORS["barras"])), 12)
 
-# O ator verifica o tooltip de janeiro, "1.100,00 kWh - 01/2025", e o de
-# março, "980,30 kWh - 03/2025", e não os valores de 2026.
+        # Marca a página: se ela recarregar, a marca some.
+        self.driver.execute_script("window.__sem_recarga = true")
+        # O ator escolhe 2025 no seletor de ano.
+        self._selecionar_ano(2025)
 
-# O ator escolhe 2026, depois 2025 e depois 2026 de novo, em sequência. O
-# gráfico final é o de 2026 e o tooltip de janeiro mostra "1.250,40 kWh - 01/2026".
+        # O sistema atualiza o gráfico sem recarregar a página. O ator verifica que a
+        # aba do navegador não exibe indicador de carregamento, que o seletor mostra
+        # 2025 e que existem 12 barras.
+        self._esperar_tooltip(1, "1.100,00 kWh - 01/2025")
+        self.assertTrue(self.driver.execute_script(
+            "return window.__sem_recarga === true"))
+        self.assertEqual(self.driver.execute_script(
+            "return document.readyState"), "complete")
+        seletor = Select(self._find("seletor_ano"))
+        self.assertEqual(seletor.first_selected_option.text, "2025")
+        self.assertEqual(
+            len(self.driver.find_elements(*LOCATORS["barras"])), 12)
 
+        # O ator verifica o tooltip de janeiro, "1.100,00 kWh - 01/2025", e o de
+        # março, "980,30 kWh - 03/2025", e não os valores de 2026.
+        self.assertEqual(self._tooltip(1), "1.100,00 kWh - 01/2025")
+        self.assertEqual(self._tooltip(3), "980,30 kWh - 03/2025")
+
+        # O ator escolhe 2026, depois 2025 e depois 2026 de novo, em sequência. O
+        # gráfico final é o de 2026 e o tooltip de janeiro mostra "1.250,40 kWh - 01/2026".
+        self._selecionar_ano(2026)
+        self._selecionar_ano(2025)
+        self._selecionar_ano(2026)
+        self._esperar_tooltip(1, "1.250,40 kWh - 01/2026")
+        self.assertTrue(self.driver.execute_script(
+            "return window.__sem_recarga === true"))
 
 # [A2] - ESCOLHER A USINA
 # ---------------------------------------------------------------

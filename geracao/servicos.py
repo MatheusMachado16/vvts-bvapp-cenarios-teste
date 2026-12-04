@@ -34,11 +34,27 @@ def escala_maxima(serie):
     return max(math.ceil(maior / PASSO_ESCALA), 1) * PASSO_ESCALA
 
 
+def _altura(valor, maximo):
+    if valor is None:
+        return 0
+    return round(valor / maximo * ALTURA_GRAFICO)
+
+
+def _texto_tooltip(valor, mes, ano):
+    if valor is None:
+        return f"Sem dados - {mes:02d}/{ano}"
+    return f"{formatar_kwh(valor)} kWh - {mes:02d}/{ano}"
+
+
 def montar_grafico(serie, ano):
     maximo = escala_maxima(serie)
     return [
         {"numero": f"{mes:02d}",
-         "altura": round(valor / maximo * ALTURA_GRAFICO),
-         "tooltip": f"{formatar_kwh(valor)} kWh - {mes:02d}/{ano}"}
+         "estilo": f"height: {_altura(valor, maximo)}px",
+         "tooltip": _texto_tooltip(valor, mes, ano)}
         for mes, valor in enumerate(serie, start=1)
     ]
+
+
+def registros_das_usinas(registros, usinas):
+    return [r for r in registros if r["usina"] in usinas]

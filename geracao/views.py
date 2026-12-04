@@ -3,7 +3,7 @@ from django.shortcuts import render
 from config.dados import carregar
 from contas.acesso import pode_ver_grafico, usuario_logado
 from geracao.servicos import (ano_corrente, anos_disponiveis, montar_grafico,
-                              serie_mensal)
+                              registros_das_usinas, serie_mensal)
 
 
 def tela(request):
@@ -11,7 +11,7 @@ def tela(request):
     if not pode_ver_grafico(usuario):
         return render(request, "sem_permissao.html", status=403)
     usina = usuario["usinas"][0]
-    registros = [r for r in carregar("geracao") if r["usina"] in usuario["usinas"]]
+    registros = registros_das_usinas(carregar("geracao"), usuario["usinas"])
     atual = ano_corrente()
     return render(request, "geracao.html", {
         "usina": usina,
