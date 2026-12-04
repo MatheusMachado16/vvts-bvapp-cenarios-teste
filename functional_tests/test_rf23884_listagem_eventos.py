@@ -47,6 +47,8 @@ LOCATORS = {
     "lista_eventos": (By.ID, "lista-eventos"),
     "cabecalho_lista": (By.CSS_SELECTOR, "#lista-eventos thead"),
     "linhas_lista": (By.CSS_SELECTOR, "#lista-eventos tbody tr"),
+    "erro_periodo": (By.ID, "mensagem-erro-periodo"),
+    "sem_resultado": (By.ID, "mensagem-sem-resultado"),
 }
 
 class ListarEventosFunctionalTest(FunctionalTest):
@@ -217,31 +219,62 @@ class ListarEventosFunctionalTest(FunctionalTest):
         self.assertLess(ocorrencias.index("08/10/2026 14:30"),
                         ocorrencias.index("05/10/2026 09:00"))
 
-# [A4] - FILTRAR POR PERÍODO
-# ---------------------------------------------------------------
-# O ator executa [FP] até a verificação dos campos.
+    def _periodo(self, inicio, fim):
+        self._fill_text("filtro_data_inicio", inicio)
+        self._fill_text("filtro_data_fim", fim)
+        self._buscar()
 
-# O ator informa "08/10/2026" em Data de início e "15/10/2026" em Data de fim e
-# clica em "Buscar". O sistema exibe E6, E5, E4, E3 e E2, nessa ordem,
-# incluindo os dias 08/10 e 15/10 por inteiro. [RN4]
+    def test_a4_filtrar_por_periodo(self):
+    # [A4] - FILTRAR POR PERÍODO
+    # O ator executa [FP] até a verificação dos campos.
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
 
-# O ator informa só Data de início "20/10/2026" e clica em "Buscar". O sistema
-# exibe E8 e E7, e nenhum evento anterior a 20/10/2026.
+    # O ator informa "08/10/2026" em Data de início e "15/10/2026" em Data de fim e
+    # clica em "Buscar". O sistema exibe E6, E5, E4, E3 e E2, nessa ordem,
+    # incluindo os dias 08/10 e 15/10 por inteiro. [RN4]
+        self._periodo("08/10/2026", "15/10/2026")
+        self.assertEqual(self._ocorrencias(), [
+            "15/10/2026 17:30", "12/10/2026 16:45", "12/10/2026 08:00",
+            "10/10/2026 11:15", "08/10/2026 14:30"])
 
-# O ator informa só Data de fim "08/10/2026" e clica em "Buscar". O sistema
-# exibe E2 (14:30 do dia 08/10) e E1, e nenhum evento posterior.
+    # O ator informa só Data de início "20/10/2026" e clica em "Buscar". O sistema
+    # exibe E8 e E7, e nenhum evento anterior a 20/10/2026.
+        self._periodo("20/10/2026", "")
+        self.assertEqual(self._ocorrencias(),
+                         ["25/10/2026 10:00", "20/10/2026 09:15"])
 
-# O ator informa "15/10/2026" em Data de início e em Data de fim. O sistema
-# aceita o período e exibe somente E6, ocorrido às 17:30 desse dia.
+    # O ator informa só Data de fim "08/10/2026" e clica em "Buscar". O sistema
+    # exibe E2 (14:30 do dia 08/10) e E1, e nenhum evento posterior.
+        self._periodo("", "08/10/2026")
+        self.assertEqual(self._ocorrencias(),
+                         ["08/10/2026 14:30", "05/10/2026 09:00"])
 
-# O ator informa "20/10/2026" em Data de início e "05/10/2026" em Data de fim e
-# clica em "Buscar". O sistema exibe a mensagem "A data de início não pode ser
-# posterior à data de fim." e não aplica o filtro. O ator verifica que a
-# listagem continua com os mesmos eventos de antes do clique (E8 a E1) e que a
-# mensagem de ausência de eventos não aparece. [RN4]
+    # O ator informa "15/10/2026" em Data de início e em Data de fim. O sistema
+    # aceita o período e exibe somente E6, ocorrido às 17:30 desse dia.
+        self._periodo("15/10/2026", "15/10/2026")
+        self.assertEqual(self._ocorrencias(), ["15/10/2026 17:30"])
 
-# O ator corrige Data de fim para "25/10/2026" e clica em "Buscar". O sistema
-# exibe E8 e E7 e a mensagem de erro deixa de aparecer.
+    # O ator informa "20/10/2026" em Data de início e "05/10/2026" em Data de fim e
+    # clica em "Buscar". O sistema exibe a mensagem "A data de início não pode ser
+    # posterior à data de fim." e não aplica o filtro. O ator verifica que a
+    # listagem continua com os mesmos eventos de antes do clique (E8 a E1) e que a
+    # mensagem de ausência de eventos não aparece. [RN4]
+        self.driver.get(self._url("listar"))
+        antes = self._ocorrencias()
+        self.assertEqual(len(antes), 8)
+        self._periodo("20/10/2026", "05/10/2026")
+        self.assertEqual(self._find("erro_periodo").text,
+                         "A data de início não pode ser posterior à data de fim.")
+        self.assertEqual(self._ocorrencias(), antes)
+        self.assertFalse(self.driver.find_elements(*LOCATORS["sem_resultado"]))
+
+    # O ator corrige Data de fim para "25/10/2026" e clica em "Buscar". O sistema
+    # exibe E8 e E7 e a mensagem de erro deixa de aparecer.
+        self._periodo("20/10/2026", "25/10/2026")
+        self.assertEqual(self._ocorrencias(),
+                         ["25/10/2026 10:00", "20/10/2026 09:15"])
+        self.assertFalse(self.driver.find_elements(*LOCATORS["erro_periodo"]))
 
 
 # [A5] - BUSCA SEM RESULTADO
