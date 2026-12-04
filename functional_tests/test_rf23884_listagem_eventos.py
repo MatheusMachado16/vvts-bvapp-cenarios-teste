@@ -13,7 +13,6 @@ Ator:
 - Técnico de Manutenção
 - Operador de Usina
 '''
-
 # MASSA DE EVENTOS (usada em todos os fluxos)
 # ---------------------------------------------------------------
 # Inversor | Usina   | Ocorrência       | Tipo   | Descrição              | Severidade
@@ -28,11 +27,55 @@ Ator:
 # A Usina A tem os inversores INV-A1 e INV-A2; a Usina B tem o INV-B1. O
 # evento E2 foi registrado no sistema depois do E8, embora tenha ocorrido antes.
 
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select
 
-# [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
-# ---------------------------------------------------------------
+from functional_tests.base import FunctionalTest
 
-# O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
+ROUTES = {
+    "listar": "/eventos/",
+}
+
+LOCATORS = {
+    "filtro_data_inicio": (By.ID, "filtro-data-inicio"),
+    "filtro_data_fim": (By.ID, "filtro-data-fim"),
+    "filtro_severidade": (By.ID, "filtro-severidade"),
+    "filtro_inversor": (By.ID, "filtro-inversor"),
+    "filtro_usina": (By.ID, "filtro-usina"),
+    "btn_buscar": (By.ID, "botao-buscar"),
+    "lista_eventos": (By.ID, "lista-eventos"),
+    "cabecalho_lista": (By.CSS_SELECTOR, "#lista-eventos thead"),
+    "linhas_lista": (By.CSS_SELECTOR, "#lista-eventos tbody tr"),
+}
+
+class ListarEventosFunctionalTest(FunctionalTest):
+    """Testes funcionais do caso de uso UC002 - Listar e filtrar eventos."""
+
+    def _url(self, rota):
+        return self.live_server_url + ROUTES[rota]
+
+    def _find(self, chave):
+        return self.wait.until(EC.presence_of_element_located(LOCATORS[chave]))
+
+    def _click(self, chave):
+        self.wait.until(EC.element_to_be_clickable(LOCATORS[chave])).click()
+
+    def _fill_text(self, chave, valor):
+        campo = self._find(chave)
+        campo.clear()
+        campo.send_keys(valor)
+
+    def _select(self, chave, texto):
+        Select(self._find(chave)).select_by_visible_text(texto)
+
+    def _linhas(self):
+        return self.driver.find_elements(*LOCATORS["linhas_lista"])
+
+    def test_fp_listar_com_todos_os_filtros(self):
+    # [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
+    # O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
+    self.driver.get(self._url("listar"))
 # acessa a página de listagem de eventos. Nenhum filtro está aplicado. [A7]
 
 # O ator verifica que existem a listagem e os campos de filtro "Data de
