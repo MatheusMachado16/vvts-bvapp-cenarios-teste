@@ -72,27 +72,60 @@ class ListarEventosFunctionalTest(FunctionalTest):
     def _linhas(self):
         return self.driver.find_elements(*LOCATORS["linhas_lista"])
 
+    def _buscar(self):
+        pagina = self.driver.find_element(By.TAG_NAME, "html")
+        self._click("btn_buscar")
+        self.wait.until(EC.staleness_of(pagina))
+        self._find("lista_eventos")
+
+    def _celulas(self):
+        return [
+            [celula.text for celula in linha.find_elements(By.TAG_NAME, "td")]
+            for linha in self._linhas()
+        ]
+
     def test_fp_listar_com_todos_os_filtros(self):
     # [FP] - FLUXO PRINCIPAL (todos os filtros combinados)
     # O ator "gestor.teste", com perfil Gestor e acesso à Usina A e à Usina B,
-    self.driver.get(self._url("listar"))
-# acessa a página de listagem de eventos. Nenhum filtro está aplicado. [A7]
+        self.entrar("gestor.teste")
+        self.driver.get(self._url("listar"))
+    # acessa a página de listagem de eventos. Nenhum filtro está aplicado. [A7]
 
-# O ator verifica que existem a listagem e os campos de filtro "Data de
-# início", "Data de fim", "Nível de severidade", "Inversor" e "Usina", além do
-# botão "Buscar". Para cada evento listado, verifica o ID do inversor, a
-# Usina, a data e hora de ocorrência, o Tipo, a Descrição e o Nível de
-# severidade. [RN1]
+    # O ator verifica que existem a listagem e os campos de filtro "Data de
+    # início", "Data de fim", "Nível de severidade", "Inversor" e "Usina", além do
+    # botão "Buscar". Para cada evento listado, verifica o ID do inversor, a
+    # Usina, a data e hora de ocorrência, o Tipo, a Descrição e o Nível de
+    # severidade. [RN1]
+        for chave in ("lista_eventos", "filtro_data_inicio", "filtro_data_fim",
+                      "filtro_severidade", "filtro_inversor", "filtro_usina",
+                      "btn_buscar"):
+            self.assertTrue(self._find(chave).is_displayed(), chave)
+        eventos = self._celulas()
+        self.assertTrue(eventos)
+        for campos in eventos:
+            self.assertEqual(len(campos), 6)
+            self.assertTrue(all(campos), campos)
 
-# O ator informa "01/10/2026" em Data de início e "18/10/2026" em Data de fim,
-# seleciona "Alerta" em Nível de severidade, "Usina A" em Usina e "INV-A1" em
-# Inversor, e clica em "Buscar". [A4]
+    # O ator informa "01/10/2026" em Data de início e "18/10/2026" em Data de fim,
+    # seleciona "Alerta" em Nível de severidade, "Usina A" em Usina e "INV-A1" em
+    # Inversor, e clica em "Buscar". [A4]
+        self._fill_text("filtro_data_inicio", "01/10/2026")
+        self._fill_text("filtro_data_fim", "18/10/2026")
+        self._select("filtro_severidade", "Alerta")
+        self._select("filtro_usina", "Usina A")
+        self._select("filtro_inversor", "INV-A1")
+        self._buscar()
 
-# O sistema valida os filtros e aplica todos em conjunto. [RN2]
+    # O sistema valida os filtros e aplica todos em conjunto. [RN2]
 
-# O ator verifica que a lista contém E6 (15/10/2026 17:30) e E2 (08/10/2026
-# 14:30), nessa ordem, e que E1, E3, E4, E5, E7 e E8 não aparecem. [RN3]
-
+    # O ator verifica que a lista contém E6 (15/10/2026 17:30) e E2 (08/10/2026
+    # 14:30), nessa ordem, e que E1, E3, E4, E5, E7 e E8 não aparecem. [RN3]
+        self.assertEqual(self._celulas(), [
+            ["INV-A1", "Usina A", "15/10/2026 17:30", "Alarme",
+             "Sobretensão", "Alerta"],
+            ["INV-A1", "Usina A", "08/10/2026 14:30", "Alarme",
+             "Tensão acima do limite", "Alerta"],
+        ])
 
 # [A1] - FILTRAR POR UM ÚNICO CAMPO
 # ---------------------------------------------------------------
